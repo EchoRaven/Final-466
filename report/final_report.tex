@@ -7,6 +7,7 @@
 \usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{graphicx}
 \usepackage{microtype}
 \usepackage{hyperref}
 \usepackage{enumitem}
@@ -129,6 +130,13 @@ These results show a consistent pattern across both datasets:
 
 The contrast between HOMSTRAD and SABmark is also informative. SABmark has much lower reference identity on average, but the selected pairs were also shorter than the HOMSTRAD subset. As a result, absolute runtimes were lower on SABmark despite the benchmark being conceptually more difficult.
 
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/benchmark_summary.png}
+\caption{Average runtime and peak memory comparison across the three alignment algorithms on the selected HOMSTRAD and SABmark subsets. Hirschberg is the most memory-efficient method, while banded Needleman--Wunsch is the fastest on average.}
+\label{fig:benchmark-summary}
+\end{figure}
+
 \subsection{Bandwidth sweep}
 To study the optimization trade-off more carefully, I swept the band width as a fraction of the longer sequence length. Tables~\ref{tab:homstrad-sweep} and~\ref{tab:sabmark-sweep} summarize the results.
 
@@ -180,6 +188,13 @@ At band fraction 0.10, agreement recovered to 100\% on both datasets. This sugge
 
 \paragraph{The trade-off is practically useful.}
 For HOMSTRAD, moving from full Needleman--Wunsch to a 0.10 band reduced average runtime from 0.0838s to 0.0243s while also cutting memory roughly in half. For SABmark, the same setting reduced runtime from 0.0162s to 0.0070s and memory from 0.640MB to 0.362MB without losing accuracy on the tested subset.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/bandwidth_sweep.png}
+\caption{Bandwidth sweep on the real-data subsets. The left panel shows agreement with the full Needleman--Wunsch score, and the right panel shows average runtime. In both benchmarks, very narrow bands can lose accuracy, while a moderate band fraction around 0.10 retains full agreement on the tested pairs.}
+\label{fig:bandwidth-sweep}
+\end{figure}
 
 \section{Discussion}
 This project demonstrates that the theoretical trade-offs discussed in class are visible in practice, but not always in the same way asymptotic analysis alone would suggest.

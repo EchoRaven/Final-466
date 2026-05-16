@@ -135,3 +135,11 @@ python3 scripts/bandwidth_sweep.py \
 ```
 
 You can run the same script on `data/sabmark/selected_pairs.csv` to compare how the heuristic behaves on a harder benchmark set.
+
+## Report figures
+
+Generate the figures used in the LaTeX report:
+
+```bash
+python3 scripts/generate_report_figures.py
+```
