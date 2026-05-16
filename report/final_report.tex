@@ -1,0 +1,224 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    citecolor=blue
+}
+
+\title{Benchmarking Exact and Banded Algorithms for Global Sequence Alignment}
+\author{Haibo Tong \\ netID: haibot2}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\noindent\textbf{Project repository:} \url{https://github.com/EchoRaven/Final-466}
+
+\begin{abstract}
+Global sequence alignment is a classical problem in computational biology, but exact dynamic programming methods still involve meaningful trade-offs between runtime, memory usage, and implementation complexity. In this project, I implemented three global alignment algorithms under the same linear gap scoring model: Needleman--Wunsch, Hirschberg's algorithm, and banded Needleman--Wunsch. Needleman--Wunsch serves as the full dynamic programming baseline, Hirschberg provides an exact linear-space optimization, and the banded method provides a practical heuristic speedup. I evaluated these methods on both structure-derived protein benchmarks and harder low-similarity benchmarks. On the selected HOMSTRAD and SABmark subsets, Needleman--Wunsch and Hirschberg achieved identical optimal scores on every tested pair. Hirschberg greatly reduced peak memory usage, while banded dynamic programming produced the best runtime. A bandwidth sweep showed that a band width of roughly $10\%$ of the sequence length was sufficient to recover the optimal score on the tested real-data subsets, while much narrower bands led to measurable score degradation.
+\end{abstract}
+
+\section{Introduction}
+Sequence alignment is one of the most fundamental tasks in bioinformatics. It is used in homology detection, functional annotation, comparative genomics, and many downstream analyses. Among the standard formulations, global alignment is especially appropriate when two sequences are assumed to be homologous over most of their full length.
+
+This project studies the practical behavior of exact and optimized algorithms for pairwise global alignment. The main goal is not only to re-implement algorithms discussed in class, but also to understand when their asymptotic advantages become visible in practice. I focus on three questions:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item Do exact algorithms with different memory strategies produce the same optimal score in practice?
+    \item How much memory does Hirschberg save relative to full dynamic programming?
+    \item How does banded dynamic programming trade accuracy for speed as the band width changes?
+\end{enumerate}
+
+\section{Methods}
+\subsection{Algorithms}
+I implemented the following three algorithms.
+
+\paragraph{Needleman--Wunsch.}
+This is the standard dynamic programming algorithm for global alignment. It computes the full $m \times n$ table for sequences of length $m$ and $n$, then reconstructs an optimal alignment by traceback. It has time complexity $O(mn)$ and space complexity $O(mn)$.
+
+\paragraph{Hirschberg's algorithm.}
+Hirschberg's algorithm is an exact divide-and-conquer variant of global alignment. It uses forward and backward dynamic programming passes to locate an optimal split point and recursively reconstruct the alignment. It preserves the optimal score while reducing memory usage to linear space. The time complexity remains $O(mn)$, but the recursive structure can introduce overhead.
+
+\paragraph{Banded Needleman--Wunsch.}
+The banded method restricts dynamic programming to a diagonal band of width $w$. This can greatly reduce runtime and memory if the optimal alignment stays close to the diagonal, which is often true for similar sequences of comparable lengths. However, it is heuristic: if the band is too narrow, the optimal path may fall outside the band and the final score may be suboptimal.
+
+\subsection{Scoring model}
+All experiments used the same simple linear gap scoring model:
+\[
+\text{match} = 1,\qquad \text{mismatch} = -1,\qquad \text{gap} = -2.
+\]
+Using the same scoring function across all methods makes score comparisons direct and ensures that correctness checks are meaningful.
+
+\subsection{Datasets}
+I used two real protein benchmark families and one synthetic validation setting.
+
+\paragraph{HOMSTRAD.}
+HOMSTRAD is a structure-derived alignment database for homologous protein families. I extracted a subset of 10 families, then projected 20 pairwise sequence benchmarks from the family alignments. The selected pairs span a broad size range, with the largest pair having total length 984 residues. The mean projected reference identity of this subset was 0.271.
+
+\paragraph{SABmark.}
+SABmark is a harder benchmark intended to cover more difficult alignment cases. I prepared 13 groups and projected 26 pairwise benchmarks. This subset is much more challenging than HOMSTRAD: the mean reference identity was only 0.100, and several pairs were close to the ``twilight zone'' of sequence similarity.
+
+\paragraph{Synthetic data.}
+Synthetic DNA and protein pairs were also used during development to verify correctness, control mutation rates, and validate the runtime pipeline. The main report below focuses on real-data results because they are more biologically meaningful.
+
+\subsection{Evaluation metrics}
+For each pair and algorithm, I measured:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item alignment score,
+    \item alignment identity,
+    \item wall-clock runtime, and
+    \item peak memory usage via Python's memory tracing utilities.
+\end{itemize}
+
+For correctness, I used the Needleman--Wunsch score as the baseline and checked whether the other methods matched it exactly.
+
+\subsection{Implementation and reproducibility}
+All code, experiment scripts, and report sources for this project are organized in a single repository:
+\url{https://github.com/EchoRaven/Final-466}. The repository includes algorithm implementations, dataset preparation scripts, benchmark runners, and the \LaTeX{} source of this report so that the full workflow can be reproduced from raw benchmark subsets to summary tables.
+
+\section{Results}
+\subsection{Exact algorithm reproduction}
+The first validation result is that Needleman--Wunsch and Hirschberg produced the same optimal score on every tested real-data pair in both benchmark families. This confirms that the Hirschberg implementation correctly preserves optimality despite using a very different traceback strategy.
+
+An interesting secondary observation is that exact score agreement does not always imply identical final alignments. On some pairs, Needleman--Wunsch and Hirschberg produced alignments with slightly different alignment identities while still achieving the same score. This indicates the presence of multiple optimal alignments under the chosen scoring model.
+
+\subsection{Real-data benchmark summary}
+Table~\ref{tab:benchmark-summary} summarizes the main benchmark results on HOMSTRAD and SABmark.
+
+\begin{table}[ht]
+\centering
+\caption{Average benchmark results on the selected HOMSTRAD and SABmark subsets. Agreement is measured relative to the Needleman--Wunsch score.}
+\label{tab:benchmark-summary}
+\begin{tabular}{llrrrr}
+\toprule
+Dataset & Algorithm & Runtime (s) & Peak memory (MB) & Identity & Agreement \\
+\midrule
+HOMSTRAD & Needleman--Wunsch & 0.0746 & 2.476 & 0.330 & 100\% \\
+HOMSTRAD & Hirschberg & 0.1283 & 0.034 & 0.330 & 100\% \\
+HOMSTRAD & Banded NW & 0.0315 & 1.388 & 0.330 & 100\% \\
+\midrule
+SABmark & Needleman--Wunsch & 0.0172 & 0.640 & 0.256 & 100\% \\
+SABmark & Hirschberg & 0.0379 & 0.018 & 0.258 & 100\% \\
+SABmark & Banded NW & 0.0084 & 0.387 & 0.256 & 100\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These results show a consistent pattern across both datasets:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item Hirschberg is slower than full Needleman--Wunsch, but it reduces peak memory by roughly one to two orders of magnitude.
+    \item Banded Needleman--Wunsch is the fastest method on average.
+    \item On the selected real-data subsets, the chosen default band width was still wide enough to match the optimal score in every case.
+\end{itemize}
+
+The contrast between HOMSTRAD and SABmark is also informative. SABmark has much lower reference identity on average, but the selected pairs were also shorter than the HOMSTRAD subset. As a result, absolute runtimes were lower on SABmark despite the benchmark being conceptually more difficult.
+
+\subsection{Bandwidth sweep}
+To study the optimization trade-off more carefully, I swept the band width as a fraction of the longer sequence length. Tables~\ref{tab:homstrad-sweep} and~\ref{tab:sabmark-sweep} summarize the results.
+
+\begin{table}[ht]
+\centering
+\caption{Bandwidth sweep on HOMSTRAD. The baseline full Needleman--Wunsch runtime was 0.0838s and baseline memory was 2.476MB.}
+\label{tab:homstrad-sweep}
+\begin{tabular}{rrrrr}
+\toprule
+Band fraction & Agreement & Runtime (s) & Peak memory (MB) & Avg.\ score delta \\
+\midrule
+0.02 & 45\% & 0.0135 & 1.125 & -9.40 \\
+0.05 & 75\% & 0.0168 & 1.167 & -2.20 \\
+0.10 & 100\% & 0.0243 & 1.278 & 0.00 \\
+0.15 & 100\% & 0.0313 & 1.388 & 0.00 \\
+0.25 & 100\% & 0.0472 & 1.618 & 0.00 \\
+0.50 & 100\% & 0.0787 & 2.106 & 0.00 \\
+1.00 & 100\% & 0.1076 & 2.476 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Bandwidth sweep on SABmark. The baseline full Needleman--Wunsch runtime was 0.0162s and baseline memory was 0.640MB.}
+\label{tab:sabmark-sweep}
+\begin{tabular}{rrrrr}
+\toprule
+Band fraction & Agreement & Runtime (s) & Peak memory (MB) & Avg.\ score delta \\
+\midrule
+0.02 & 73.08\% & 0.0049 & 0.328 & -2.08 \\
+0.05 & 96.15\% & 0.0056 & 0.339 & -0.04 \\
+0.10 & 100\% & 0.0070 & 0.362 & 0.00 \\
+0.15 & 100\% & 0.0084 & 0.387 & 0.00 \\
+0.25 & 100\% & 0.0110 & 0.439 & 0.00 \\
+0.50 & 100\% & 0.0162 & 0.550 & 0.00 \\
+1.00 & 100\% & 0.0211 & 0.640 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The sweep results support three main conclusions.
+
+\paragraph{Very narrow bands are risky.}
+On both datasets, a band fraction of 0.02 led to substantial score degradation. The average score loss was larger on HOMSTRAD, where agreement dropped to 45\%.
+
+\paragraph{A moderate band already works well.}
+At band fraction 0.10, agreement recovered to 100\% on both datasets. This suggests that the tested real sequence pairs generally remain close enough to the diagonal that a moderate band captures the optimal path.
+
+\paragraph{The trade-off is practically useful.}
+For HOMSTRAD, moving from full Needleman--Wunsch to a 0.10 band reduced average runtime from 0.0838s to 0.0243s while also cutting memory roughly in half. For SABmark, the same setting reduced runtime from 0.0162s to 0.0070s and memory from 0.640MB to 0.362MB without losing accuracy on the tested subset.
+
+\section{Discussion}
+This project demonstrates that the theoretical trade-offs discussed in class are visible in practice, but not always in the same way asymptotic analysis alone would suggest.
+
+First, Hirschberg is clearly valuable when memory is the bottleneck. Its peak memory usage was dramatically smaller than full Needleman--Wunsch on both datasets. However, this benefit came with higher runtime due to recursive overhead and repeated score-only passes. In other words, Hirschberg is best understood as a space optimization rather than a speed optimization.
+
+Second, banded dynamic programming provides a compelling practical heuristic. Even though it is not guaranteed to recover the optimal score when the band is too narrow, a moderate band width was sufficient to match the full dynamic programming score on all tested real pairs. This is exactly the kind of engineering trade-off that matters in realistic sequence analysis pipelines.
+
+Third, the comparison between HOMSTRAD and SABmark highlights the importance of benchmark choice. HOMSTRAD contains biologically meaningful homologous protein families, while SABmark includes much lower-identity cases. Yet performance depends on both similarity and length, so a ``harder'' benchmark in terms of homology does not always imply a slower runtime in absolute terms.
+
+One limitation of this project is that it does not yet include a full implementation of a sub-quadratic speedup such as the Four Russians technique. Instead, the optimization study focuses on methods that are both meaningful and feasible to evaluate cleanly in a single project timeline. A natural next step would be to compare exact affine-gap implementations or to add a more advanced theoretical speedup for longer sequences.
+
+\section{Conclusion}
+I implemented and benchmarked three global alignment methods: Needleman--Wunsch, Hirschberg, and banded Needleman--Wunsch. Needleman--Wunsch and Hirschberg matched exactly on all tested real-data pairs, confirming the correctness of the exact implementations. Hirschberg greatly reduced memory usage but increased runtime. Banded dynamic programming provided the fastest runtimes and, with a moderate band fraction around 0.10, still matched the optimal score on the tested HOMSTRAD and SABmark subsets.
+
+Overall, the experiments show that exact and heuristic optimizations each have a clear role. Hirschberg is a strong choice when memory is limited, while banded dynamic programming offers a practical speed improvement when sequences are expected to align near the diagonal.
+
+\begin{thebibliography}{9}
+
+\bibitem{nw}
+S. B. Needleman and C. D. Wunsch.
+\newblock A general method applicable to the search for similarities in the amino acid sequence of two proteins.
+\newblock \emph{Journal of Molecular Biology}, 48(3):443--453, 1970.
+
+\bibitem{hirschberg}
+D. S. Hirschberg.
+\newblock A linear space algorithm for computing maximal common subsequences.
+\newblock \emph{Communications of the ACM}, 18(6):341--343, 1975.
+
+\bibitem{homstrad}
+K. Mizuguchi, C. M. Deane, T. L. Blundell, and J. P. Overington.
+\newblock HOMSTRAD: a database of protein structure alignments for homologous families.
+\newblock \emph{Protein Science}, 7(11):2469--2471, 1998.
+
+\bibitem{sabmark}
+J. C. Van Walle, I. Lasters, and L. Wyns.
+\newblock SABmark---a benchmark for sequence alignment that covers the entire known fold space.
+\newblock \emph{Bioinformatics}, 21(7):1267--1268, 2005.
+
+\end{thebibliography}
+
+\end{document}

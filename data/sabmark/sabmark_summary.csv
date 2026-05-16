@@ -1,0 +1,14 @@
+group_id,num_sequences,aligned_length,min_ungapped_length,max_ungapped_length,median_ungapped_length,path
+10,25,2218,88,144,106,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group10.fasta
+18,4,56,37,40,39,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group18.fasta
+29,6,440,76,115,78,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group29.fasta
+33,12,491,56,94,69,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group33.fasta
+37,5,142,43,104,49,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group37.fasta
+49,6,1325,73,343,318,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group49.fasta
+60,9,1321,98,300,145,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group60.fasta
+74,5,586,69,196,192,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group74.fasta
+88,7,926,121,191,149,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group88.fasta
+100,7,1228,126,321,184,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group100.fasta
+113,10,305,60,81,71,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group113.fasta
+124,3,127,93,107,103,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group124.fasta
+132,3,107,98,102,99,/data/common/haibotong/cs466_alignment_project/data/sabmark/raw/group132.fasta
